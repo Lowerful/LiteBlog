@@ -1,25 +1,33 @@
 package com.example.blog.dto.response;
 
-import lombok.Builder;
-import lombok.Getter;
+import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
- * 文章详情。由 Mapper 连表查询直接产出（含作者昵称），Service 不做二次拼装。
+ * 文章详情。由 Mapper 连表查询产出（含作者昵称），Service 补充 tags。
+ *
+ * 用可变 POJO（无参构造 + setter）而不是 @Builder 全 final 字段的历史教训：
+ * MyBatis 对没有默认构造器的类走"构造器自动映射"（按列名对构造参数），
+ * 全参构造器的参数个数必须和结果集列数严格一致——第 5 步往 VO 里加 tags
+ * 字段后构造器变成 11 参、SQL 只有 10 列，映射直接失败。
+ * 可变 POJO 走 setter 映射，加字段不影响既有列，对扩展友好。
  */
-@Getter
-@Builder
+@Data
 public class ArticleVO {
 
-    private final Long id;
-    private final String title;
-    private final String summary;
-    private final String content;
-    private final String status;
-    private final Long views;
-    private final Long authorId;
-    private final String authorNickname;
-    private final LocalDateTime createdAt;
-    private final LocalDateTime updatedAt;
+    private Long id;
+    private String title;
+    private String summary;
+    private String content;
+    private String status;
+    private Long views;
+    private Long authorId;
+    private String authorNickname;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    /** 标签名列表。Mapper 查询不含此列（无对应数据库字段），始终由 Service 填充 */
+    private List<String> tags;
 }

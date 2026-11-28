@@ -36,7 +36,10 @@ public class LoginInterceptor implements HandlerInterceptor {
      * 不匹配 HTTP 方法——把 /api/articles 加进去，PUT/DELETE 也一起被放行了。
      * "同一资源路径、不同方法、不同权限"是 RESTful 的常态，只能在这里按方法判断。
      */
-    private static final List<String> PUBLIC_GET_PATTERNS = List.of("/api/articles", "/api/articles/*");
+    // /api/articles/*/comments 是文章的评论列表（GET 公开）——AntPathMatcher 的 *
+    // 只匹配一层路径，所以二级路径要单独写一条模式
+    private static final List<String> PUBLIC_GET_PATTERNS = List.of(
+            "/api/articles", "/api/articles/*", "/api/articles/*/comments", "/api/tags");
     private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
 
     private final JwtUtil jwtUtil;

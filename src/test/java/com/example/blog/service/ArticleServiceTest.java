@@ -6,6 +6,7 @@ import com.example.blog.dto.response.ArticleVO;
 import com.example.blog.entity.Article;
 import com.example.blog.exception.BusinessException;
 import com.example.blog.mapper.ArticleMapper;
+import com.example.blog.mapper.TagMapper;
 import com.example.blog.service.impl.ArticleServiceImpl;
 import com.example.blog.util.UserContext;
 import org.junit.jupiter.api.AfterEach;
@@ -35,12 +36,14 @@ class ArticleServiceTest {
 
     @Mock
     private ArticleMapper articleMapper;
+    @Mock
+    private TagMapper tagMapper;
 
     private ArticleService articleService;
 
     @BeforeEach
     void setUp() {
-        articleService = new ArticleServiceImpl(articleMapper);
+        articleService = new ArticleServiceImpl(articleMapper, tagMapper);
         UserContext.setUserId(1L);
     }
 
@@ -137,7 +140,10 @@ class ArticleServiceTest {
     @Test
     @DisplayName("草稿可见性：他人的草稿对登录用户也返回 404（不能泄露草稿存在性）")
     void detailShouldHideDraftFromStranger() {
-        ArticleVO draft = ArticleVO.builder().id(1L).status("draft").authorId(2L).build();
+        ArticleVO draft = new ArticleVO();
+        draft.setId(1L);
+        draft.setStatus("draft");
+        draft.setAuthorId(2L);
         when(articleMapper.selectDetailById(1L)).thenReturn(draft);
 
         BusinessException e = assertThrows(BusinessException.class, () -> articleService.detail(1L));
@@ -149,7 +155,11 @@ class ArticleServiceTest {
     @Test
     @DisplayName("草稿可见性：作者本人可以看到自己的草稿")
     void detailShouldAllowDraftForAuthor() {
-        ArticleVO draft = ArticleVO.builder().id(1L).status("draft").authorId(1L).content("草稿正文").build();
+        ArticleVO draft = new ArticleVO();
+        draft.setId(1L);
+        draft.setStatus("draft");
+        draft.setAuthorId(1L);
+        draft.setContent("草稿正文");
         when(articleMapper.selectDetailById(1L)).thenReturn(draft);
 
         ArticleVO vo = articleService.detail(1L);
@@ -162,7 +172,10 @@ class ArticleServiceTest {
     @Test
     @DisplayName("已发布文章详情：任何人可见，且阅读数自增")
     void detailShouldIncreaseViewsForPublished() {
-        ArticleVO published = ArticleVO.builder().id(1L).status("published").authorId(2L).build();
+        ArticleVO published = new ArticleVO();
+        published.setId(1L);
+        published.setStatus("published");
+        published.setAuthorId(2L);
         when(articleMapper.selectDetailById(1L)).thenReturn(published);
 
         ArticleVO vo = articleService.detail(1L);

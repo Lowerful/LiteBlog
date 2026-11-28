@@ -7,8 +7,10 @@ import com.example.blog.dto.request.ArticleSaveRequest;
 import com.example.blog.dto.response.ArticleListVO;
 import com.example.blog.dto.response.ArticleVO;
 import com.example.blog.entity.Article;
+import com.example.blog.entity.Tag;
 import com.example.blog.exception.BusinessException;
 import com.example.blog.mapper.ArticleMapper;
+import com.example.blog.mapper.TagMapper;
 import com.example.blog.service.ArticleService;
 import com.example.blog.util.UserContext;
 import com.github.pagehelper.PageHelper;
@@ -18,6 +20,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
+
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toList;
 
 /**
  * 文章业务实现。
@@ -33,6 +40,7 @@ import java.util.List;
 public class ArticleServiceImpl implements ArticleService {
 
     private final ArticleMapper articleMapper;
+    private final TagMapper tagMapper;
 
     @Override
     public Long create(ArticleSaveRequest request) {
@@ -79,9 +87,14 @@ public class ArticleServiceImpl implements ArticleService {
             if (current == null || !current.equals(vo.getAuthorId())) {
                 throw new BusinessException(ResultCode.NOT_FOUND, "文章不存在");
             }
-            return vo;
+        } else {
+            articleMapper.increaseViews(id);
         }
-        articleMapper.increaseViews(id);
+        // 标签来自关联表，详情只需一篇 → 一次 IN 单元素查询即可
+        List<String> tagNames = tagMapper.selectByArticleIds(List.of(id)).stream()
+                .map(Tag::getName)
+                .toList();
+        vo.setTags(tagNames);
         return vo;
     }
 
@@ -93,7 +106,32 @@ public class ArticleServiceImpl implements ArticleService {
         List<ArticleListVO> rows = articleMapper.selectList(query);
         // PageHelper 把返回的 list 换成了 Page 对象，PageInfo 从中取出总数
         PageInfo<ArticleListVO> pageInfo = new PageInfo<>(rows);
+        attachTags(rows);
         return PageResult.of(pageInfo.getTotal(), query.getPage(), query.getSize(), rows);
+    }
+
+    /**
+     * 批量给列表条目补标签——N+1 问题的现场教学：
+     *
+     * 天真写法：遍历 rows，每篇文章调一次 tagMapper.selectByArticleIds(List.of(id))
+     *   → 一页 10 条 = 1 条列表 SQL + 10 条标签 SQL，页码越大网络往返越多，
+     *     这就是"N+1"（1 次主查询 + N 次从查询）。
+     *
+     * 正确写法：先收集本页所有文章 id（注意 10 个），一次 IN 查询全部带出，
+     *   再在内存里按 articleId 分组回填——固定 2 条 SQL，与页大小无关。
+     *   代价是代码里多一步拼装，"多几次往返"和"多几行内存代码"之间，
+     *   几乎永远选后者。
+     */
+    private void attachTags(List<ArticleListVO> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        List<Long> articleIds = rows.stream().map(ArticleListVO::getId).toList();
+        Map<Long, List<String>> tagsByArticle = tagMapper.selectByArticleIds(articleIds).stream()
+                .collect(groupingBy(Tag::getArticleId, mapping(Tag::getName, toList())));
+        for (ArticleListVO row : rows) {
+            row.setTags(tagsByArticle.getOrDefault(row.getId(), List.of()));
+        }
     }
 
     /** 404 → 403 的判定顺序在此集中收口，update 和 delete 共用 */

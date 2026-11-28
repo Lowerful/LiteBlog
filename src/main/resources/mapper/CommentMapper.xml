@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.blog.mapper.CommentMapper">
+
+    <insert id="insert" parameterType="Comment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO comment (article_id, user_id, content)
+        VALUES (#{articleId}, #{userId}, #{content})
+    </insert>
+
+    <!-- article_author_id AS articleAuthorId：连表带出的"非本表字段"，
+         映射到 Comment 实体上的附加字段 -->
+    <select id="findById" resultType="Comment">
+        SELECT c.id, c.article_id, c.user_id, c.content, c.created_at,
+               a.user_id AS articleAuthorId
+        FROM comment c
+        JOIN article a ON a.id = c.article_id
+        WHERE c.id = #{id}
+    </select>
+
+    <select id="selectPageByArticleId" resultType="CommentVO">
+        SELECT c.id, c.content, c.user_id AS userId,
+               u.nickname AS userNickname, u.avatar AS userAvatar,
+               c.created_at
+        FROM comment c
+        JOIN `user` u ON u.id = c.user_id
+        WHERE c.article_id = #{articleId}
+        ORDER BY c.created_at ASC, c.id ASC
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM comment
+        WHERE id = #{id}
+    </delete>
+
+</mapper>

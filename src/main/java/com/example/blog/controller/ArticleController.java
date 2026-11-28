@@ -4,9 +4,11 @@ import com.example.blog.common.PageResult;
 import com.example.blog.common.Result;
 import com.example.blog.dto.request.ArticleQueryRequest;
 import com.example.blog.dto.request.ArticleSaveRequest;
+import com.example.blog.dto.request.ArticleTagRequest;
 import com.example.blog.dto.response.ArticleListVO;
 import com.example.blog.dto.response.ArticleVO;
 import com.example.blog.service.ArticleService;
+import com.example.blog.service.TagService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -35,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ArticleController {
 
     private final ArticleService articleService;
+    private final TagService tagService;
 
     @PostMapping
     public Result<Long> create(@Valid @RequestBody ArticleSaveRequest request) {
@@ -50,6 +53,17 @@ public class ArticleController {
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         articleService.delete(id);
+        return Result.ok();
+    }
+
+    /**
+     * 设置文章标签（整体替换）。标签是文章的子资源，RESTful 用
+     * PUT /api/articles/{id}/tags 表达"把这篇文章的标签集合替换成请求体里的列表"。
+     * 权限校验（仅作者）在 TagService 里做，Controller 不掺和业务规则。
+     */
+    @PutMapping("/{id}/tags")
+    public Result<Void> setTags(@PathVariable Long id, @Valid @RequestBody ArticleTagRequest request) {
+        tagService.setArticleTags(id, request.getTags());
         return Result.ok();
     }
 

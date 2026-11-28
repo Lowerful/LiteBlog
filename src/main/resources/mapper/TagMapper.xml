@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.blog.mapper.TagMapper">
+
+    <sql id="BaseColumns">
+        id, name
+    </sql>
+
+    <select id="selectByNames" resultType="Tag">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM tag
+        WHERE name IN
+        <foreach collection="names" item="name" open="(" separator="," close=")">#{name}</foreach>
+    </select>
+
+    <!-- INSERT IGNORE：撞上 uk_name 唯一键的行直接跳过而不是报错，
+         "标签不存在则创建"由此变成一条 SQL，天然并发安全 -->
+    <insert id="insertIgnoreBatch">
+        INSERT IGNORE INTO tag (name) VALUES
+        <foreach collection="names" item="name" separator=",">(#{name})</foreach>
+    </insert>
+
+    <!-- foreach 展开 IN 列表：collection 对应 @Param 名，
+         生成的 SQL 形如 WHERE rel.article_id IN (?, ?, ?) -->
+    <select id="selectByArticleIds" resultType="Tag">
+        SELECT rel.article_id AS articleId, t.id AS id, t.name AS name
+        FROM article_tag rel
+        JOIN tag t ON t.id = rel.tag_id
+        WHERE rel.article_id IN
+        <foreach collection="articleIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY rel.article_id, t.id
+    </select>
+
+    <delete id="deleteByArticleId">
+        DELETE FROM article_tag
+        WHERE article_id = #{articleId}
+    </delete>
+
+    <insert id="insertArticleTags">
+        INSERT INTO article_tag (article_id, tag_id) VALUES
+        <foreach collection="tagIds" item="tagId" separator=",">(#{articleId}, #{tagId})</foreach>
+    </insert>
+
+    <!-- LEFT JOIN 保证"没人用的标签"也出现在结果里（articleCount = 0）；
+         GROUP BY 后 SELECT 的非聚合列必须都在 GROUP BY 里（MySQL only_full_group_by 模式） -->
+    <select id="selectAllWithCount" resultType="TagVO">
+        SELECT t.id, t.name, COUNT(rel.article_id) AS articleCount
+        FROM tag t
+        LEFT JOIN article_tag rel ON rel.tag_id = t.id
+        GROUP BY t.id, t.name
+        ORDER BY articleCount DESC, t.name ASC
+    </select>
+
+</mapper>
