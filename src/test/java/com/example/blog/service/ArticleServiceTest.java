@@ -7,6 +7,7 @@ import com.example.blog.entity.Article;
 import com.example.blog.exception.BusinessException;
 import com.example.blog.mapper.ArticleMapper;
 import com.example.blog.mapper.TagMapper;
+import com.example.blog.service.LikeService;
 import com.example.blog.service.impl.ArticleServiceImpl;
 import com.example.blog.util.UserContext;
 import org.junit.jupiter.api.AfterEach;
@@ -38,12 +39,14 @@ class ArticleServiceTest {
     private ArticleMapper articleMapper;
     @Mock
     private TagMapper tagMapper;
+    @Mock
+    private LikeService likeService;
 
     private ArticleService articleService;
 
     @BeforeEach
     void setUp() {
-        articleService = new ArticleServiceImpl(articleMapper, tagMapper);
+        articleService = new ArticleServiceImpl(articleMapper, tagMapper, likeService);
         UserContext.setUserId(1L);
     }
 

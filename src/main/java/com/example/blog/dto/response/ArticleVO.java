@@ -30,4 +30,10 @@ public class ArticleVO {
 
     /** 标签名列表。Mapper 查询不含此列（无对应数据库字段），始终由 Service 填充 */
     private List<String> tags;
+
+    /** 点赞数。来自 Redis（Cache-Aside，未命中回源 DB 重建） */
+    private Long likes;
+
+    /** 当前登录用户是否点过赞。游客恒为 false——"个性化字段"依赖身份装配 */
+    private Boolean likedByMe;
 }

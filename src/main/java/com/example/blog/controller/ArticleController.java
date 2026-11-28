@@ -8,6 +8,7 @@ import com.example.blog.dto.request.ArticleTagRequest;
 import com.example.blog.dto.response.ArticleListVO;
 import com.example.blog.dto.response.ArticleVO;
 import com.example.blog.service.ArticleService;
+import com.example.blog.service.LikeService;
 import com.example.blog.service.TagService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class ArticleController {
 
     private final ArticleService articleService;
     private final TagService tagService;
+    private final LikeService likeService;
 
     @PostMapping
     public Result<Long> create(@Valid @RequestBody ArticleSaveRequest request) {
@@ -64,6 +66,22 @@ public class ArticleController {
     @PutMapping("/{id}/tags")
     public Result<Void> setTags(@PathVariable Long id, @Valid @RequestBody ArticleTagRequest request) {
         tagService.setArticleTags(id, request.getTags());
+        return Result.ok();
+    }
+
+    /**
+     * 点赞 / 取消点赞。用 POST/DELETE 两个独立接口而不是一个 toggle：
+     * 显式语义让前端不用先查状态，重复点击由数据库唯一键幂等兜底（返回 409）
+     */
+    @PostMapping("/{id}/like")
+    public Result<Void> like(@PathVariable Long id) {
+        likeService.like(id);
+        return Result.ok();
+    }
+
+    @DeleteMapping("/{id}/like")
+    public Result<Void> unlike(@PathVariable Long id) {
+        likeService.unlike(id);
         return Result.ok();
     }
 

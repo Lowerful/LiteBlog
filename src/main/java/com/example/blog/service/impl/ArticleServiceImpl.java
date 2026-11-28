@@ -12,6 +12,7 @@ import com.example.blog.exception.BusinessException;
 import com.example.blog.mapper.ArticleMapper;
 import com.example.blog.mapper.TagMapper;
 import com.example.blog.service.ArticleService;
+import com.example.blog.service.LikeService;
 import com.example.blog.util.UserContext;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
@@ -41,6 +42,7 @@ public class ArticleServiceImpl implements ArticleService {
 
     private final ArticleMapper articleMapper;
     private final TagMapper tagMapper;
+    private final LikeService likeService;
 
     @Override
     public Long create(ArticleSaveRequest request) {
@@ -95,6 +97,10 @@ public class ArticleServiceImpl implements ArticleService {
                 .map(Tag::getName)
                 .toList();
         vo.setTags(tagNames);
+        // 点赞数来自 Redis（未命中自动回源 DB）；likedByMe 依赖可选认证装配的身份——
+        // 游客请求 UserContext.getUserId() 为 null，likedByMe 恒 false
+        vo.setLikes(likeService.likesCount(id));
+        vo.setLikedByMe(likeService.likedByMe(id, UserContext.getUserId()));
         return vo;
     }
 
