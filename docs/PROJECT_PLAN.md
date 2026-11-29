@@ -231,3 +231,4 @@ article_like（点赞，唯一约束防重复）
 | 2026-11-28 | 第 5 步 评论与标签 | ✅ 完成（多对多 article_tag、@Transactional 事务边界、N+1 批量修复） |
 | 2026-11-29 | 第 6 步 点赞与 Redis | ✅ 完成（Cache-Aside 四模式：旁路缓存/先库后缓存/防穿透/防雪崩，redisCall 降级实测通过，Stream 复盘） |
 | 2026-11-29 | 第 7 步 头像上传 | ✅ 完成（multipart 上传、UUID 文件名安全、扩展名白名单、静态资源映射、超限友好提示，46 测试全绿，7 项端到端验证通过） |
+| 2026-11-29 | 第 8 步 接口文档与测试 | ✅ 完成（SpringDoc 3.2.1 + Swagger UI 带 JWT 授权、@WebMvcTest 切片测试 ×11，57 测试全绿；修复坏 JSON 误返 500 的历史遗留问题；Testcontainers 因本机无 Docker 调整到第 10 步） |
