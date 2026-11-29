@@ -1,0 +1,10 @@
+# 传给构建上下文的排除清单——上下文越小，build 传输越快
+target/
+frontend/node_modules/
+frontend/dist/
+logs/
+uploads/
+.git/
+.idea/
+*.log
+application-local.yaml

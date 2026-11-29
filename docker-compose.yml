@@ -1,0 +1,62 @@
+# 一键启动整套系统：docker compose up -d
+#
+# 三个服务的关系：
+#   app 依赖 mysql（健康检查通过才算就绪）和 redis；
+#   容器之间通过服务名互访——compose 自动创建内部网络，
+#   app 连数据库用主机名 mysql 而不是 localhost（容器里 localhost 是它自己）
+#
+# 数据库初始化：把 sql/schema.sql 挂到 MySQL 镜像的初始化目录，
+# 首次启动（数据卷为空）时自动建表——建库这件事也纳入了版本控制
+#
+# 敏感值（root 密码、JWT 密钥）用环境变量传入：也可以放在
+# .env 文件里（记得 gitignore），compose 会自动读取同目录 .env
+
+services:
+  mysql:
+    image: mysql:8.0.34
+    container_name: liteblog-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root1234}
+      MYSQL_DATABASE: liteblog
+      TZ: Asia/Shanghai
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD:-root1234}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: liteblog-redis
+    # 缓存场景不配持久化：数据在 MySQL 有真相，重启冷启动回填即可
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+
+  app:
+    build: .
+    container_name: liteblog-app
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: mysql
+      DB_PASSWORD: ${DB_PASSWORD:-root1234}
+      REDIS_HOST: redis
+      # 生产密钥必须换成真随机值；compose 命令行示例：
+      # JWT_SECRET=$(openssl rand -hex 32) DB_PASSWORD=xxx docker compose up -d
+      JWT_SECRET: ${JWT_SECRET:?请通过环境变量注入 JWT_SECRET，例如 openssl rand -hex 32}
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  mysql-data:

@@ -29,6 +29,21 @@
     <properties>
         <java.version>25</java.version>
     </properties>
+
+    <!-- 依赖版本清单（BOM）：Boot 4 父 POM 已不再托管 Testcontainers 版本，
+         导入官方 BOM 后子依赖不必逐个写 version -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>2.0.5</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -108,10 +123,35 @@
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Boot 4 把 TestRestTemplate 拆到了独立模块 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-resttestclient</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.mybatis.spring.boot</groupId>
             <artifactId>mybatis-spring-boot-starter-test</artifactId>
             <version>4.0.1</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Testcontainers：测试期用 Docker 起一次性真实 MySQL，
+             版本由官方 BOM 管理（2.0.5）。没有 Docker 环境时测试自动跳过。
+             注意 2.x 改了构件名：junit-jupiter → testcontainers-junit-jupiter -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-mysql</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

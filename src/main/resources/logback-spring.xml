@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logback 日志配置（logback-spring.xml 带 spring 后缀才能用 springProperty 等扩展）。
+
+  设计要点：
+  - 控制台 + 文件双通道：开发看控制台，生产靠文件（控制台关了就没了）
+  - 滚动策略：按天切割 + 单文件超 10MB 也切——两条规则防止任何一个维度失控
+  - maxHistory 14 天 + totalSizeCap 1GB：日志是"有限资源"，必须有上界，
+    否则磁盘早晚被日志写满（生产事故经典来源）
+  - com.example.blog.mapper 的 DEBUG 级别仍由 application.yaml 的
+    logging.level.* 控制——Boot 会在本配置之后应用 yaml 里的级别设置，
+    不需要在这里写死
+-->
+<configuration>
+
+    <!-- 从 application.yaml 读取配置项，配置文件与日志格式解耦 -->
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="liteblog"/>
+    <property name="LOG_HOME" value="logs"/>
+    <!-- 统一格式：时间 级别 [线程] 类名 - 消息。排障时按线程和类定位上下文 -->
+    <property name="PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"/>
+
+    <!-- 控制台输出：本地开发主通道 -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- 滚动文件输出：生产主通道。每天一个文件，超 10MB 当天也会再切 -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_HOME}/${APP_NAME}.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- 切割后的文件名：liteblog.2026-11-29.0.log（.0/.1 是当天序号） -->
+            <fileNamePattern>${LOG_HOME}/${APP_NAME}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>14</maxHistory>
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+
+</configuration>

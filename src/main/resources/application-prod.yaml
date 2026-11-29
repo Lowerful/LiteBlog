@@ -1,0 +1,34 @@
+# 生产环境配置：激活方式 SPRING_PROFILES_ACTIVE=prod
+#
+# 与 local 机制的分工：
+# - application-local.yaml：开发者个人的本机密码，gitignore 掉，各人各一份
+# - application-prod.yaml：环境结构与占位符进 Git，真实值由"环境变量"注入
+#   （容器编排、云平台的密钥管理都走这条路）——代码库永远没有真实密钥
+#
+# ${ENV_VAR:默认值} 语法：读环境变量 DB_HOST，没有就用默认值。
+# 生产密码等敏感项不写默认值，缺失时启动报错（fail-fast）比静默用弱密码安全
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:liteblog}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD}
+    hikari:
+      pool-name: LiteBlogHikari
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 3000
+      validation-timeout: 1000
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+
+jwt:
+  secret: ${JWT_SECRET}
+  expire-hours: ${JWT_EXPIRE_HOURS:24}
+
+logging:
+  level:
+    # 生产不需要打印每条 SQL，日志既慢又多
+    com.example.blog.mapper: info
