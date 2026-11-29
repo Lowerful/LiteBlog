@@ -10,6 +10,8 @@ target/
 *.iml
 .ctxt
 
+.workbuddy/
+
 # ===== 日志 =====
 logs/
 *.log
