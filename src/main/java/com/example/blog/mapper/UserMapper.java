@@ -27,4 +27,7 @@ public interface UserMapper {
 
     /** 总用户数，第 2 步用于验证数据库连通性 */
     long count();
+
+    /** 更新头像 URL。只改一列，不动整行——精确的 SQL 减少“顺带覆盖”的风险 */
+    int updateAvatar(@Param("id") Long id, @Param("avatar") String avatar);
 }

@@ -38,4 +38,10 @@
         VALUES (#{username}, #{password}, #{nickname}, #{avatar})
     </insert>
 
+    <update id="updateAvatar">
+        UPDATE `user`
+        SET avatar = #{avatar}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
 </mapper>

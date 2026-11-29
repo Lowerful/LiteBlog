@@ -9,6 +9,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * 全局异常处理器：全项目唯一一个把异常翻译成响应的地方。
@@ -66,6 +67,17 @@ public class GlobalExceptionHandler {
                 .orElse("请求参数错误");
         log.info("参数校验失败: {}", message);
         return Result.fail(ResultCode.BAD_REQUEST.getCode(), message);
+    }
+
+    /**
+     * 上传文件超过 multipart 大小限制。这个异常在请求进入 Controller 之前
+     * 就被容器抛出（multipart 解析阶段），不走常规业务流程，
+     * 若不翻译会让用户看到兜底的 500——把可预期的失败还给可预期的状态码
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public Result<Void> handleMaxUploadSize(MaxUploadSizeExceededException e) {
+        log.info("上传文件过大: {}", e.getMessage());
+        return Result.fail(ResultCode.BAD_REQUEST.getCode(), "文件大小超过限制（最大 2MB）");
     }
 
     /** 兜底：任何没被预期的异常。记 error 日志（带堆栈），对外只说"服务器内部错误" */

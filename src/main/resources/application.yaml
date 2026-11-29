@@ -11,6 +11,13 @@ spring:
       host: localhost
       port: 6379
       timeout: 2s
+  servlet:
+    multipart:
+      # 上传大小限制。不配的话 Boot 默认单文件 1MB——头像场景刚好容易被误伤，
+      # 显式声明为 2MB（单文件）/ 5MB（整个请求，预留表单其他字段的空间）。
+      # 超限抛 MaxUploadSizeExceededException，由全局异常处理器翻译成 400
+      max-file-size: 2MB
+      max-request-size: 5MB
 
 server:
   port: 8080
@@ -33,3 +40,8 @@ logging:
 jwt:
   # 有效期（小时）。签名密钥在 application-local.yaml 中，同样不进 Git
   expire-hours: 72
+
+blog:
+  upload:
+    # 本地文件上传目录。生产环境通常换 OSS/S3，只需改这里的实现而不动业务代码
+    dir: ./uploads
