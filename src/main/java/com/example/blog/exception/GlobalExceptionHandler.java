@@ -5,6 +5,7 @@ import com.example.blog.common.ResultCode;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -67,6 +68,18 @@ public class GlobalExceptionHandler {
                 .orElse("请求参数错误");
         log.info("参数校验失败: {}", message);
         return Result.fail(ResultCode.BAD_REQUEST.getCode(), message);
+    }
+
+    /**
+     * 请求体解析失败（JSON 语法错误、类型不匹配、缺 @RequestBody 的 body 等）。
+     * 这是切片测试发现的历史遗留问题：此前没有专门处理器，该异常一路落到
+     * Exception 兜底返回 500——但"客户端发的 body 是坏的"是地道的 400。
+     * 500 的告警语义留给真正的服务器故障，别被低级输入污染
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public Result<Void> handleMessageNotReadable(HttpMessageNotReadableException e) {
+        log.info("请求体解析失败: {}", e.getMessage());
+        return Result.fail(ResultCode.BAD_REQUEST.getCode(), "请求体格式错误，请检查 JSON 语法");
     }
 
     /**
