@@ -233,3 +233,4 @@ article_like（点赞，唯一约束防重复）
 | 2026-11-29 | 第 7 步 头像上传 | ✅ 完成（multipart 上传、UUID 文件名安全、扩展名白名单、静态资源映射、超限友好提示，46 测试全绿，7 项端到端验证通过） |
 | 2026-11-29 | 第 8 步 接口文档与测试 | ✅ 完成（SpringDoc 3.2.1 + Swagger UI 带 JWT 授权、@WebMvcTest 切片测试 ×11，57 测试全绿；修复坏 JSON 误返 500 的历史遗留问题；Testcontainers 因本机无 Docker 调整到第 10 步） |
 | 2026-11-29 | 第 9 步 简易前端 | ✅ 完成（Vue 3 + Vite + vue-router + axios；登录注册/列表/详情/写作四页，拦截器带 token 与统一错误提示，CORS + dev proxy 双方案，全链路代理联调通过） |
+| 2026-11-29 | 第 10 步 部署与收尾 | ✅ 完成（logback 滚动文件、application-prod 环境变量注入、多阶段 Dockerfile + compose 三服务、Testcontainers 集成测试无 Docker 自动跳过、全流程复盘 docs/PROJECT_REVIEW.md；58 测试全绿） |
