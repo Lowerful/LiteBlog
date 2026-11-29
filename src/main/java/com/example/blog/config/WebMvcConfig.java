@@ -4,6 +4,7 @@ import com.example.blog.interceptor.LoginInterceptor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -35,6 +36,30 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/api/auth/login",
                         "/api/health"
                 );
+    }
+
+    /**
+     * CORS 跨域配置：允许前端开发服务器（Vite，端口 5173）访问 API。
+     *
+     * 为什么需要：浏览器的同源策略要求"协议+域名+端口"三者全同才算同源，
+     * 5173 → 8080 端口不同，跨域请求会被浏览器拦截（注意：拦截发生在浏览器侧，
+     * 响应缺少 CORS 头时浏览器拒绝把结果交给页面代码）。
+     *
+     * @Component 前后端分离的两种解法：
+     * 1. 后端配 CORS（本方法）——生产/开发通吃，权限控制权在后端
+     * 2. 前端 dev proxy（vite.config.js）——把 /api 转发给 8080，请求同源自然没跨域
+     *    但只解决开发期；两者都在项目里，形成对照
+     *
+     * /uploads/** 不需要配：图片是 <img src> 标签加载，不受同源策略限制
+     * （同源策略只限制 JS 读取响应，不限制展示媒体资源）
+     */
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/api/**")
+                .allowedOrigins("http://localhost:5173")
+                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                .allowedHeaders("*")
+                .maxAge(3600);
     }
 
     /**
