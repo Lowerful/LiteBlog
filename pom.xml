@@ -85,6 +85,14 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
+        <!-- 接口文档：运行期自动扫描 Controller 生成 OpenAPI 3 描述 + Swagger UI 页面。
+             版本线有讲究：2.x 只支持 Boot 3，Boot 4 必须用 3.x（内置 Spring Framework 7 适配） -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>3.2.1</version>
+        </dependency>
+
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>

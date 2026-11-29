@@ -5,6 +5,8 @@ import com.example.blog.common.Result;
 import com.example.blog.dto.request.CommentCreateRequest;
 import com.example.blog.dto.response.CommentVO;
 import com.example.blog.service.CommentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
  * commentId 放在二级路径里，URL 自带"这条评论属于哪篇文章"的上下文——
  * 删除时校验两者匹配，防止跨文章的 id 误操作。
  */
+@Tag(name = "评论", description = "文章的子资源，嵌套路由自带归属上下文")
 @Validated
 @RestController
 @RequestMapping("/api/articles/{articleId}/comments")
@@ -37,12 +40,14 @@ public class CommentController {
 
     private final CommentService commentService;
 
+    @Operation(summary = "发表评论", description = "需要登录；正文 1-500 字")
     @PostMapping
     public Result<Long> create(@PathVariable Long articleId,
                                @Valid @RequestBody CommentCreateRequest request) {
         return Result.ok(commentService.create(articleId, request.getContent()));
     }
 
+    @Operation(summary = "评论列表", description = "公开接口，分页返回；仅评论作者和文章作者可看删除入口")
     @GetMapping
     public Result<PageResult<CommentVO>> list(
             @PathVariable Long articleId,
@@ -52,6 +57,7 @@ public class CommentController {
         return Result.ok(commentService.listByArticle(articleId, page, size));
     }
 
+    @Operation(summary = "删除评论", description = "仅评论作者或文章作者可删除")
     @DeleteMapping("/{commentId}")
     public Result<Void> delete(@PathVariable Long articleId, @PathVariable Long commentId) {
         commentService.delete(articleId, commentId);
