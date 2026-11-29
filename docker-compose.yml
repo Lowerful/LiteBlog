@@ -23,7 +23,9 @@ services:
       - mysql-data:/var/lib/mysql
       - ./sql/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
     ports:
-      - "3306:3306"
+      # 宿主机侧用 3307：本机 MySQL80 服务已占用 3306。
+      # 应用在容器网络里用主机名 mysql 直连 3306，此映射仅供宿主机调试工具使用
+      - "3307:3306"
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD:-root1234}"]
       interval: 5s
