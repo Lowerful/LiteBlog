@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * 全局异常处理器：全项目唯一一个把异常翻译成响应的地方。
@@ -91,6 +92,18 @@ public class GlobalExceptionHandler {
     public Result<Void> handleMaxUploadSize(MaxUploadSizeExceededException e) {
         log.info("上传文件过大: {}", e.getMessage());
         return Result.fail(ResultCode.BAD_REQUEST.getCode(), "文件大小超过限制（最大 2MB）");
+    }
+
+    /**
+     * 访问了不存在的路径/静态资源（Spring 6.1+ 资源链抛出的 NoResourceFoundException）。
+     * 同类问题第二次出现就说明有规律了：所有"客户端导致的失败"（坏 JSON、坏参数、
+     * 不存在的路径）都要有专门翻译，否则都会落进 Exception 兜底被误报成 500，
+     * 污染错误告警。后端是纯 API 服务，浏览器直接访问根路径本就无页面，404 是正确答案
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public Result<Void> handleNoResourceFound(NoResourceFoundException e) {
+        log.info("资源不存在: {}", e.getResourcePath());
+        return Result.fail(ResultCode.NOT_FOUND.getCode(), "接口或资源不存在");
     }
 
     /** 兜底：任何没被预期的异常。记 error 日志（带堆栈），对外只说"服务器内部错误" */
